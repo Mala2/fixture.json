@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T05:14:09Z",
+  "generated_at": "2026-12-23T14:02:09Z",
   "refresh_after_seconds": 21600,
   "team": {
     "id": "al-hilal",
@@ -26,15 +26,15 @@
     "status": "scheduled",
     "artwork": {
       "home_badge": {
-        "url": "https://raw.githubusercontent.com/Mala2/fixture.json/main/assets/teams/al-nassr-48bcf9d86faf.png",
-        "sha256": "48bcf9d86faf88ce4f336a5a17a5e574e2a26b35c7ba9af30441bd0843cb5f42",
+        "url": "https://raw.githubusercontent.com/Mala2/fixture.json/main/assets/teams/al-nassr-94f7a9c72239.png",
+        "sha256": "94f7a9c72239e09e7d2a4e9e45bc2c3ade5b149cff91caa8f15d858fb8b6c19e",
         "width": 96,
         "height": 96,
         "format": "png"
       },
       "away_badge": {
-        "url": "https://raw.githubusercontent.com/Mala2/fixture.json/main/assets/teams/al-hilal-5fdc52458019.png",
-        "sha256": "5fdc524580191c8965f4b12cd1ae544e6084f424b6de17cae78f520c6a476d61",
+        "url": "https://raw.githubusercontent.com/Mala2/fixture.json/main/assets/teams/al-hilal-f172c980464b.png",
+        "sha256": "f172c980464b34701399134ce0fc45088c1a3d83d57a848462733af39b6c3510",
         "width": 96,
         "height": 96,
         "format": "png"
