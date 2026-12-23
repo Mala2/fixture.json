@@ -61,6 +61,13 @@ class SportsDbFetchResult:
 
 
 @dataclass(frozen=True)
+class SportsDbTeamLookup:
+    provider_id: str
+    name: str
+    badge_url: str | None
+
+
+@dataclass(frozen=True)
 class _EventCandidate:
     fixture: ProviderFixture
     kickoff_utc: datetime
@@ -441,11 +448,11 @@ def parse_events_envelope(
     return selected.fixture
 
 
-def validate_team_lookup(
+def parse_team_lookup(
     payload: Any,
-    target_team_id: str | int,
-) -> None:
-    target_id = validate_team_id(target_team_id)
+    expected_team_id: str | int,
+) -> SportsDbTeamLookup:
+    expected_id = validate_team_id(expected_team_id)
     root = _require_mapping(payload, "$")
     teams = root.get("teams")
     if not isinstance(teams, list) or len(teams) != 1:
@@ -453,18 +460,31 @@ def validate_team_lookup(
             "teams: expected exactly one lookup result"
         )
     team = _require_mapping(teams[0], "teams[0]")
-    if _require_string(team, "idTeam", "teams[0].idTeam") != target_id:
+    provider_id = _require_string(team, "idTeam", "teams[0].idTeam")
+    if provider_id != expected_id:
         raise ProviderResponseError("team lookup returned unexpected ID")
-    if not _is_recognized_target_name(
-        _require_string(team, "strTeam", "teams[0].strTeam")
-    ):
-        raise ProviderResponseError(
-            "team lookup returned unrecognized Al Hilal name"
-        )
+    name = _require_string(team, "strTeam", "teams[0].strTeam")
     sport = _optional_string(team, "strSport")
     if sport is not None and sport.casefold() != "soccer":
         raise ProviderResponseError(
             "team lookup returned a non-soccer team"
+        )
+    badge_url = _optional_string(team, "strBadge")
+    return SportsDbTeamLookup(
+        provider_id=provider_id,
+        name=name,
+        badge_url=badge_url,
+    )
+
+
+def validate_team_lookup(
+    payload: Any,
+    target_team_id: str | int,
+) -> None:
+    lookup = parse_team_lookup(payload, target_team_id)
+    if not _is_recognized_target_name(lookup.name):
+        raise ProviderResponseError(
+            "team lookup returned unrecognized Al Hilal name"
         )
 
 
@@ -504,9 +524,38 @@ class TheSportsDbClient:
     ) -> SportsDbFetchResult:
         target_id = validate_team_id(team_id)
         fixed_now_utc = require_aware_utc(now_utc)
-        query = urllib.parse.urlencode({"id": target_id})
+        payload = self._fetch_json(
+            "eventsnext.php",
+            {"id": target_id},
+        )
+        return SportsDbFetchResult(
+            fixture=parse_events_envelope(
+                payload,
+                target_id,
+                now_utc=fixed_now_utc,
+                logger=self._logger,
+            )
+        )
+
+    def fetch_team_lookup(
+        self,
+        team_id: str | int,
+    ) -> SportsDbTeamLookup:
+        expected_id = validate_team_id(team_id)
+        payload = self._fetch_json(
+            "lookupteam.php",
+            {"id": expected_id},
+        )
+        return parse_team_lookup(payload, expected_id)
+
+    def _fetch_json(
+        self,
+        endpoint: str,
+        parameters: Mapping[str, str],
+    ) -> Any:
+        query = urllib.parse.urlencode(parameters)
         encoded_key = urllib.parse.quote(self._api_key, safe="")
-        url = f"{API_BASE_URL}/{encoded_key}/eventsnext.php?{query}"
+        url = f"{API_BASE_URL}/{encoded_key}/{endpoint}?{query}"
         request = urllib.request.Request(
             url,
             headers={
@@ -515,7 +564,7 @@ class TheSportsDbClient:
             },
             method="GET",
         )
-        self._logger.info("Provider request: /eventsnext.php?%s", query)
+        self._logger.info("Provider request: /%s?%s", endpoint, query)
 
         for attempt in range(1, self._maximum_attempts + 1):
             try:
@@ -542,14 +591,7 @@ class TheSportsDbClient:
                     raise ProviderResponseError(
                         "provider returned invalid JSON"
                     ) from error
-                return SportsDbFetchResult(
-                    fixture=parse_events_envelope(
-                        payload,
-                        target_id,
-                        now_utc=fixed_now_utc,
-                        logger=self._logger,
-                    )
-                )
+                return payload
             except urllib.error.HTTPError as error:
                 self._logger.info("HTTP status: %d", error.code)
                 if (

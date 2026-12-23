@@ -3,7 +3,7 @@ name: Update next fixture
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "23 */6 * * *"
 
 permissions:
   contents: write
@@ -50,22 +50,22 @@ jobs:
       - name: Validate generated fixture
         run: python tools/fixture_updater/validate_output.py fixture.json
 
-      - name: Detect fixture change
-        id: fixture
+      - name: Detect fixture or artwork change
+        id: publication
         shell: bash
         run: |
-          if git diff --quiet -- fixture.json; then
+          if [[ -z "$(git status --porcelain -- fixture.json assets/teams)" ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Commit changed fixture
-        if: steps.fixture.outputs.changed == 'true'
+      - name: Commit changed fixture and artwork
+        if: steps.publication.outputs.changed == 'true'
         shell: bash
         run: |
           git config user.name "soccer-fixture-updater[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- fixture.json
-          git commit -m "chore(fixtures): update next Al Hilal fixture"
+          git add -- fixture.json assets/teams
+          git commit -m "chore(fixtures): update fixture artwork"
           git push origin "HEAD:${GITHUB_REF_NAME}"

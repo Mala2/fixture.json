@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-08-01T08:35:53Z",
+  "generated_at": "2026-12-23T05:14:09Z",
   "refresh_after_seconds": 21600,
   "team": {
     "id": "al-hilal",
@@ -8,21 +8,37 @@
     "short_name": "HIL"
   },
   "fixture": {
-    "id": "thesportsdb-2549422",
-    "competition": "Club Friendlies",
-    "kickoff_utc": "2026-08-03T15:00:00Z",
-    "venue": "Kingdom Arena",
-    "home_away": "home",
+    "id": "thesportsdb-2573449",
+    "competition": "Saudi-Arabian Pro League",
+    "kickoff_utc": "2027-01-01T16:30:00Z",
+    "venue": "King Saud University Stadium",
+    "home_away": "away",
     "home_team": {
+      "id": "136022",
+      "name": "Al-Nassr",
+      "short_name": "NAS"
+    },
+    "away_team": {
       "id": "al-hilal",
       "name": "Al Hilal",
       "short_name": "HIL"
     },
-    "away_team": {
-      "id": "138049",
-      "name": "Al-Ahli Doha",
-      "short_name": "AHD"
-    },
-    "status": "scheduled"
+    "status": "scheduled",
+    "artwork": {
+      "home_badge": {
+        "url": "https://raw.githubusercontent.com/Mala2/fixture.json/main/assets/teams/al-nassr-48bcf9d86faf.png",
+        "sha256": "48bcf9d86faf88ce4f336a5a17a5e574e2a26b35c7ba9af30441bd0843cb5f42",
+        "width": 96,
+        "height": 96,
+        "format": "png"
+      },
+      "away_badge": {
+        "url": "https://raw.githubusercontent.com/Mala2/fixture.json/main/assets/teams/al-hilal-5fdc52458019.png",
+        "sha256": "5fdc524580191c8965f4b12cd1ae544e6084f424b6de17cae78f520c6a476d61",
+        "width": 96,
+        "height": 96,
+        "format": "png"
+      }
+    }
   }
 }

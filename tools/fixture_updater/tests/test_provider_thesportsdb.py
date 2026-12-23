@@ -22,6 +22,7 @@ from provider_thesportsdb import (  # noqa: E402
     map_thesportsdb_status,
     parse_events_envelope,
     parse_provider_timestamp,
+    parse_team_lookup,
     validate_team_lookup,
 )
 
@@ -82,6 +83,24 @@ class TheSportsDbProviderTests(unittest.TestCase):
             load_payload("thesportsdb_team_136013.json"),
             "136013",
         )
+
+    def test_team_lookup_discovers_genuine_badge_field(self) -> None:
+        lookup = parse_team_lookup(
+            load_payload("thesportsdb_team_136013.json"),
+            "136013",
+        )
+        self.assertEqual(lookup.provider_id, "136013")
+        self.assertEqual(lookup.name, "Al-Hilal")
+        self.assertEqual(
+            lookup.badge_url,
+            "https://r2.thesportsdb.com/images/media/team/badge/"
+            "w0b80d1661656916.png",
+        )
+
+    def test_team_lookup_missing_badge_is_optional(self) -> None:
+        payload = load_payload("thesportsdb_team_136013.json")
+        del payload["teams"][0]["strBadge"]
+        self.assertIsNone(parse_team_lookup(payload, "136013").badge_url)
 
     def test_empty_events_is_not_malformed_json(self) -> None:
         with self.assertRaises(NoUpcomingFixture):

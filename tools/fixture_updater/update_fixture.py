@@ -10,12 +10,25 @@ import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
+
+from artwork import ArtworkError
+from artwork.artwork_downloader import ArtworkDownloader
+from artwork.artwork_manifest import (
+    immutable_filename,
+    metadata_for,
+    publish_processed_artwork,
+)
+from artwork.artwork_processor import (
+    ProcessedArtwork,
+    process_team_badge,
+)
 
 from normalize_fixture import (
     NormalizationConfig,
     NormalizationError,
     normalize_fixture,
+    slugify,
 )
 from provider_common import (
     NoUpcomingFixture,
@@ -61,6 +74,7 @@ class UpdaterSettings:
     target_team_short_name: str
     target_team_name: str
     aliases_path: Path
+    repository_root: Path
 
 
 def _parse_positive_integer(
@@ -140,6 +154,12 @@ def settings_from_environment(
     aliases_path = Path(
         os.environ.get("TEAM_ALIASES_PATH", str(DEFAULT_ALIASES_PATH))
     )
+    repository_root = Path(
+        os.environ.get(
+            "FIXTURE_REPOSITORY_ROOT",
+            str(Path(__file__).resolve().parents[2]),
+        )
+    ).resolve()
     return UpdaterSettings(
         provider=provider,
         api_key=api_key,
@@ -150,6 +170,7 @@ def settings_from_environment(
         target_team_short_name=target_team_short_name,
         target_team_name=target_team_name,
         aliases_path=aliases_path,
+        repository_root=repository_root,
     )
 
 
@@ -219,6 +240,116 @@ def _print_sanitized_summary(normalized: Mapping[str, Any]) -> None:
     )
 
 
+def add_optional_artwork(
+    normalized: dict[str, Any],
+    provider_fixture: Any,
+    provider_client: Any,
+    *,
+    repository_root: Path,
+    publish_assets: bool,
+    downloader: ArtworkDownloader | None = None,
+    processor: Callable[[bytes], ProcessedArtwork] = process_team_badge,
+    logger: logging.Logger | None = None,
+) -> dict[str, Any]:
+    artwork_logger = logger or logging.getLogger(__name__)
+    source_downloader = downloader or ArtworkDownloader()
+    metadata_by_role: dict[str, Any] = {}
+    fixture = normalized["fixture"]
+    asset_directory = repository_root / "assets" / "teams"
+
+    roles = (
+        (
+            "home",
+            "home_badge",
+            provider_fixture.home_team,
+            fixture["home_team"],
+        ),
+        (
+            "away",
+            "away_badge",
+            provider_fixture.away_team,
+            fixture["away_team"],
+        ),
+    )
+    for display_role, metadata_key, provider_team, normalized_team in roles:
+        provider_id = provider_team.provider_id
+        role_label = display_role.capitalize()
+        if provider_id is None:
+            artwork_logger.warning(
+                "%s badge unavailable: provider team ID is missing",
+                role_label,
+            )
+            continue
+        try:
+            lookup = provider_client.fetch_team_lookup(provider_id)
+            artwork_logger.info(
+                "%s team lookup result: id=%s | name=%s",
+                role_label,
+                lookup.provider_id,
+                lookup.name,
+            )
+            if lookup.badge_url is None:
+                artwork_logger.warning(
+                    "%s badge unavailable: strBadge is missing",
+                    role_label,
+                )
+                continue
+            artwork_logger.info(
+                "%s badge source: %s",
+                role_label,
+                lookup.badge_url,
+            )
+            downloaded = source_downloader.download(lookup.badge_url)
+            processed = processor(downloaded.data)
+            slug = slugify(normalized_team["name"])
+            filename = immutable_filename(slug, processed.sha256)
+            if publish_assets:
+                published = publish_processed_artwork(
+                    processed,
+                    slug=slug,
+                    asset_directory=asset_directory,
+                )
+                metadata = published.metadata
+                artwork_logger.info(
+                    "%s badge asset: %s (%s)",
+                    role_label,
+                    published.filename,
+                    "created" if published.created else "reused",
+                )
+            else:
+                metadata = metadata_for(filename, processed)
+                artwork_logger.info(
+                    "%s badge asset (dry run): %s",
+                    role_label,
+                    filename,
+                )
+            artwork_logger.info(
+                "%s badge output: %d x %d | %d bytes",
+                role_label,
+                processed.width,
+                processed.height,
+                len(processed.data),
+            )
+            artwork_logger.info(
+                "%s badge SHA-256: %s",
+                role_label,
+                processed.sha256,
+            )
+            metadata_by_role[metadata_key] = metadata
+        except (ProviderError, ArtworkError, NormalizationError) as error:
+            artwork_logger.warning(
+                "%s badge unavailable: %s",
+                role_label,
+                error,
+            )
+
+    if metadata_by_role:
+        fixture["artwork"] = metadata_by_role
+    else:
+        fixture.pop("artwork", None)
+    return normalized
+
+
 def build_argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Update the ESP32 fixture JSON from TheSportsDB."
@@ -263,11 +394,15 @@ def main() -> int:
                 now=now,
                 logger=logger,
             )
+            logger.info(
+                "Artwork lookup skipped for saved provider-event sample"
+            )
         else:
-            fetch_result = TheSportsDbClient(
+            provider_client = TheSportsDbClient(
                 settings.api_key,
                 logger=logger,
-            ).fetch_next_event(
+            )
+            fetch_result = provider_client.fetch_next_event(
                 settings.team_id,
                 now_utc=now,
             )
@@ -283,9 +418,31 @@ def main() -> int:
                 aliases,
                 now=now,
             )
-            validate_normalized_fixture(normalized)
+            add_optional_artwork(
+                normalized,
+                fetch_result.fixture,
+                provider_client,
+                repository_root=settings.repository_root,
+                publish_assets=not arguments.dry_run,
+                logger=logger,
+            )
+            validate_normalized_fixture(
+                normalized,
+                repository_root=(
+                    settings.repository_root
+                    if not arguments.dry_run
+                    else None
+                ),
+            )
 
-        serialize_validated_fixture(normalized)
+        serialize_validated_fixture(
+            normalized,
+            repository_root=(
+                settings.repository_root
+                if not arguments.dry_run
+                else None
+            ),
+        )
         logger.info("Normalized schema validation succeeded")
         _print_sanitized_summary(normalized)
         if arguments.dry_run:
@@ -295,6 +452,7 @@ def main() -> int:
         changed = replace_if_meaningfully_changed(
             settings.output_path,
             normalized,
+            repository_root=settings.repository_root,
         )
         if changed:
             logger.info("fixture.json updated")

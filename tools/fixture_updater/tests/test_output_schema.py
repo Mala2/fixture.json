@@ -7,15 +7,20 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import io
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
+
+from PIL import Image
 
 UPDATER_DIR = Path(__file__).resolve().parents[1]
 if str(UPDATER_DIR) not in sys.path:
     sys.path.insert(0, str(UPDATER_DIR))
 
 from normalize_fixture import NormalizationConfig, normalize_fixture  # noqa: E402
+from artwork.artwork_manifest import publish_processed_artwork  # noqa: E402
+from artwork.artwork_processor import process_team_badge  # noqa: E402
 from provider_common import ProviderConfigurationError  # noqa: E402
 from provider_thesportsdb import parse_events_envelope  # noqa: E402
 from update_fixture import settings_from_environment  # noqa: E402
@@ -73,7 +78,104 @@ def subprocess_environment() -> dict[str, str]:
     return environment
 
 
+def make_artwork_source(color: tuple[int, int, int, int]) -> bytes:
+    image = Image.new("RGBA", (40, 60), color)
+    output = io.BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
+
+
+def add_published_artwork(normalized: dict, root: Path) -> dict:
+    home = publish_processed_artwork(
+        process_team_badge(make_artwork_source((0, 70, 200, 255))),
+        slug="al-hilal",
+        asset_directory=root / "assets" / "teams",
+    )
+    away = publish_processed_artwork(
+        process_team_badge(make_artwork_source((180, 30, 30, 255))),
+        slug="al-ahli-doha",
+        asset_directory=root / "assets" / "teams",
+    )
+    normalized["fixture"]["artwork"] = {
+        "home_badge": home.metadata,
+        "away_badge": away.metadata,
+    }
+    return normalized
+
+
 class OutputSchemaTests(unittest.TestCase):
+    def test_fixture_without_artwork_remains_valid(self) -> None:
+        validated = validate_normalized_fixture(make_normalized())
+        self.assertNotIn("artwork", validated["fixture"])
+
+    def test_fixture_with_valid_artwork_and_files(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            normalized = add_published_artwork(make_normalized(), root)
+            output = root / "fixture.json"
+            self.assertTrue(
+                replace_if_meaningfully_changed(
+                    output,
+                    normalized,
+                    repository_root=root,
+                )
+            )
+            validated = load_and_validate(output)
+            self.assertEqual(
+                set(validated["fixture"]["artwork"]),
+                {"home_badge", "away_badge"},
+            )
+
+    def test_invalid_artwork_metadata_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            valid = add_published_artwork(make_normalized(), root)
+            cases = {
+                "sha256": "A" * 64,
+                "width": 95,
+                "url": (
+                    "https://example.com/Mala2/fixture.json/main/"
+                    "assets/teams/al-hilal-000000000000.png"
+                ),
+            }
+            for field, value in cases.items():
+                with self.subTest(field=field):
+                    invalid = copy.deepcopy(valid)
+                    invalid["fixture"]["artwork"]["home_badge"][field] = value
+                    with self.assertRaises(OutputValidationError):
+                        validate_normalized_fixture(invalid)
+
+    def test_missing_referenced_asset_preserves_existing_fixture(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "fixture.json"
+            output.write_bytes(serialize_validated_fixture(make_normalized()))
+            original = output.read_bytes()
+            candidate = add_published_artwork(make_normalized(), root)
+            referenced = next((root / "assets" / "teams").iterdir())
+            referenced.unlink()
+            with self.assertRaisesRegex(
+                OutputValidationError,
+                "referenced artwork asset is missing",
+            ):
+                replace_if_meaningfully_changed(
+                    output,
+                    candidate,
+                    repository_root=root,
+                )
+            self.assertEqual(output.read_bytes(), original)
+
+    def test_workflow_stages_fixture_and_assets_together(self) -> None:
+        workflow = (
+            UPDATER_DIR.parents[1] / ".github" / "workflows" /
+            "update-fixture.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn(
+            "git status --porcelain -- fixture.json assets/teams",
+            workflow,
+        )
+        self.assertIn("git add -- fixture.json assets/teams", workflow)
+
     def test_normalized_output_matches_existing_firmware_schema(self) -> None:
         normalized = validate_normalized_fixture(make_normalized())
         self.assertEqual(normalized["schema_version"], 1)
@@ -140,6 +242,14 @@ class OutputSchemaTests(unittest.TestCase):
     def test_sample_dry_run_does_not_write_output_or_log_key(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "fixture.json"
+            # The CLI uses the real UTC clock and rejects past fixtures.
+            sample = Path(directory) / "provider.json"
+            payload = load_payload("thesportsdb_next_event.json")
+            event = payload["events"][0]
+            kickoff_date = datetime.now(timezone.utc).date() + timedelta(days=2)
+            event["dateEvent"] = kickoff_date.isoformat()
+            event["strTimestamp"] = f"{event['dateEvent']}T{event['strTime']}"
+            sample.write_text(json.dumps(payload), encoding="utf-8")
             environment = subprocess_environment()
             environment["THESPORTSDB_API_KEY"] = "do-not-log-this"
             completed = subprocess.run(
@@ -148,7 +258,7 @@ class OutputSchemaTests(unittest.TestCase):
                     str(UPDATER_DIR / "update_fixture.py"),
                     "--dry-run",
                     "--provider-sample",
-                    str(FIXTURES_DIR / "thesportsdb_next_event.json"),
+                    str(sample),
                     "--output",
                     str(output),
                 ],

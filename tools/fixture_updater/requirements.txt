@@ -1,2 +1,3 @@
-# No third-party runtime or test dependencies.
-# Python 3.12 standard library only.
+# Pinned for deterministic optimized PNG output across local Python 3.9 and
+# the GitHub Actions Python 3.12 environment.
+Pillow==11.3.0

@@ -12,6 +12,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Mapping
 
+from artwork import ArtworkError
+from artwork.artwork_manifest import (
+    validate_artwork_metadata,
+    validate_referenced_asset,
+)
+
 SCHEMA_VERSION = 1
 MINIMUM_REFRESH_SECONDS = 300
 MAXIMUM_REFRESH_SECONDS = 86_400
@@ -31,7 +37,7 @@ ROOT_KEYS = frozenset(
     }
 )
 TEAM_KEYS = frozenset({"id", "name", "short_name"})
-FIXTURE_KEYS = frozenset(
+FIXTURE_REQUIRED_KEYS = frozenset(
     {
         "id",
         "competition",
@@ -43,6 +49,8 @@ FIXTURE_KEYS = frozenset(
         "status",
     }
 )
+FIXTURE_OPTIONAL_KEYS = frozenset({"artwork"})
+ARTWORK_KEYS = frozenset({"home_badge", "away_badge"})
 
 TIMESTAMP_PATTERN = re.compile(
     r"^(?P<year>[0-9]{4})-[0-9]{2}-[0-9]{2}"
@@ -64,6 +72,28 @@ def _require_exact_keys(
     actual = frozenset(obj)
     missing = sorted(expected - actual)
     extra = sorted(actual - expected)
+    if missing:
+        raise OutputValidationError(
+            f"{path}: missing keys {', '.join(missing)}"
+        )
+    if extra:
+        raise OutputValidationError(
+            f"{path}: unexpected keys {', '.join(extra)}"
+        )
+    return obj
+
+
+def _require_keys_with_optional(
+    obj: Any,
+    required: frozenset[str],
+    optional: frozenset[str],
+    path: str,
+) -> Mapping[str, Any]:
+    if not isinstance(obj, dict):
+        raise OutputValidationError(f"{path}: expected object")
+    actual = frozenset(obj)
+    missing = sorted(required - actual)
+    extra = sorted(actual - required - optional)
     if missing:
         raise OutputValidationError(
             f"{path}: missing keys {', '.join(missing)}"
@@ -156,7 +186,11 @@ def _validate_team(value: Any, path: str) -> dict[str, str]:
     return {"id": team_id, "name": name, "short_name": short_name}
 
 
-def validate_normalized_fixture(value: Any) -> dict[str, Any]:
+def validate_normalized_fixture(
+    value: Any,
+    *,
+    repository_root: str | Path | None = None,
+) -> dict[str, Any]:
     root = _require_exact_keys(value, ROOT_KEYS, "$")
     schema_version = _require_integer(
         root["schema_version"],
@@ -173,7 +207,12 @@ def validate_normalized_fixture(value: Any) -> dict[str, Any]:
     )
     selected_team = _validate_team(root["team"], "team")
 
-    fixture = _require_exact_keys(root["fixture"], FIXTURE_KEYS, "fixture")
+    fixture = _require_keys_with_optional(
+        root["fixture"],
+        FIXTURE_REQUIRED_KEYS,
+        FIXTURE_OPTIONAL_KEYS,
+        "fixture",
+    )
     fixture_id = _require_string(fixture["id"], "fixture.id", 64)
     competition = _require_string(
         fixture["competition"],
@@ -210,26 +249,64 @@ def validate_normalized_fixture(value: Any) -> dict[str, Any]:
             "team: selected team must match home_away designation"
         )
 
+    validated_fixture: dict[str, Any] = {
+        "id": fixture_id,
+        "competition": competition,
+        "kickoff_utc": kickoff_utc,
+        "venue": venue,
+        "home_away": home_away,
+        "home_team": home_team,
+        "away_team": away_team,
+        "status": status,
+    }
+
+    if "artwork" in fixture:
+        artwork = fixture["artwork"]
+        if not isinstance(artwork, dict) or not artwork:
+            raise OutputValidationError(
+                "fixture.artwork: expected non-empty object"
+            )
+        unexpected = sorted(set(artwork) - ARTWORK_KEYS)
+        if unexpected:
+            raise OutputValidationError(
+                "fixture.artwork: unexpected keys "
+                + ", ".join(unexpected)
+            )
+        validated_artwork: dict[str, Any] = {}
+        for key in ("home_badge", "away_badge"):
+            if key not in artwork:
+                continue
+            path = f"fixture.artwork.{key}"
+            try:
+                metadata = validate_artwork_metadata(artwork[key], path)
+                if repository_root is not None:
+                    validate_referenced_asset(
+                        metadata,
+                        repository_root=Path(repository_root),
+                    )
+            except ArtworkError as error:
+                raise OutputValidationError(str(error)) from error
+            validated_artwork[key] = metadata
+        validated_fixture["artwork"] = validated_artwork
+
     return {
         "schema_version": schema_version,
         "generated_at": generated_at,
         "refresh_after_seconds": refresh_after_seconds,
         "team": selected_team,
-        "fixture": {
-            "id": fixture_id,
-            "competition": competition,
-            "kickoff_utc": kickoff_utc,
-            "venue": venue,
-            "home_away": home_away,
-            "home_team": home_team,
-            "away_team": away_team,
-            "status": status,
-        },
+        "fixture": validated_fixture,
     }
 
 
-def serialize_validated_fixture(value: Any) -> bytes:
-    validated = validate_normalized_fixture(value)
+def serialize_validated_fixture(
+    value: Any,
+    *,
+    repository_root: str | Path | None = None,
+) -> bytes:
+    validated = validate_normalized_fixture(
+        value,
+        repository_root=repository_root,
+    )
     text = json.dumps(
         validated,
         ensure_ascii=False,
@@ -240,7 +317,10 @@ def serialize_validated_fixture(value: Any) -> bytes:
     if len(encoded) > MAXIMUM_OUTPUT_BYTES:
         raise OutputValidationError("serialized output exceeds firmware limit")
     reparsed = json.loads(encoded.decode("utf-8"))
-    validate_normalized_fixture(reparsed)
+    validate_normalized_fixture(
+        reparsed,
+        repository_root=repository_root,
+    )
     return encoded
 
 
@@ -260,9 +340,18 @@ def meaningfully_equal(left: Any, right: Any) -> bool:
 def replace_if_meaningfully_changed(
     path: str | Path,
     value: Any,
+    *,
+    repository_root: str | Path | None = None,
 ) -> bool:
     destination = Path(path)
-    encoded = serialize_validated_fixture(value)
+    encoded = serialize_validated_fixture(
+        value,
+        repository_root=(
+            Path(repository_root)
+            if repository_root is not None
+            else destination.parent
+        ),
+    )
 
     if destination.exists():
         try:
@@ -299,12 +388,16 @@ def replace_if_meaningfully_changed(
 
 
 def load_and_validate(path: str | Path) -> dict[str, Any]:
+    source_path = Path(path)
     try:
-        with Path(path).open("r", encoding="utf-8") as fixture_file:
+        with source_path.open("r", encoding="utf-8") as fixture_file:
             value = json.load(fixture_file)
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise OutputValidationError(f"could not read output: {error}") from error
-    return validate_normalized_fixture(value)
+    return validate_normalized_fixture(
+        value,
+        repository_root=source_path.parent,
+    )
 
 
 def main() -> int:
