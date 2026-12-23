@@ -1,0 +1,50 @@
+name: Update league and cup matches
+
+on:
+  schedule:
+    - cron: "11 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/update-matches.yml"
+      - "tools/league_feed/update_matches.py"
+      - "tools/league_feed/test_update_matches.py"
+      - "tools/league_feed/update_schedule.py"
+      - "tools/club_catalog/clubs.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: matches-v2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Test league and cup calendar
+        run: python3 -B -m unittest discover -s tools/league_feed -p 'test_update_matches.py'
+      - name: Fetch confirmed kickoffs
+        run: python3 -B tools/league_feed/update_matches.py
+      - name: Publish only the verified v2 feed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- matches.json
+          if git diff --cached --quiet; then
+            echo "Matches already up to date"
+            exit 0
+          fi
+          git config user.name "soccer-fixture-updater[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refresh league and cup matches"
+          git pull --rebase origin main
+          git push origin HEAD:main
