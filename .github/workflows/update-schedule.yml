@@ -1,0 +1,48 @@
+name: Update six-league schedule
+
+on:
+  schedule:
+    - cron: "47 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/update-schedule.yml"
+      - "tools/league_feed/**"
+      - "tools/club_catalog/clubs.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: league-schedule-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Test calendar validation and recovery
+        run: python3 -B -m unittest discover -s tools/league_feed -p 'test_*.py'
+      - name: Fetch confirmed league kickoffs
+        run: python3 -B tools/league_feed/update_schedule.py
+      - name: Publish only the validated calendar
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- schedule.json
+          if git diff --cached --quiet; then
+            echo "Calendar already up to date"
+            exit 0
+          fi
+          git config user.name "soccer-fixture-updater[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refresh confirmed league kickoffs"
+          git pull --rebase origin main
+          git push origin HEAD:main

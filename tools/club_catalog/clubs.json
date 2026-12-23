@@ -1,0 +1,810 @@
+{
+  "leagues": [
+    "ksa.1",
+    "eng.1",
+    "esp.1",
+    "ita.1",
+    "ger.1",
+    "fra.1"
+  ],
+  "clubs": [
+    {
+      "id": 929,
+      "league": 0,
+      "en": "Al Hilal",
+      "ar": "الهلال",
+      "code": "HIL"
+    },
+    {
+      "id": 817,
+      "league": 0,
+      "en": "Al Nassr",
+      "ar": "النصر",
+      "code": "NAS"
+    },
+    {
+      "id": 2276,
+      "league": 0,
+      "en": "Al Ittihad",
+      "ar": "الاتحاد",
+      "code": "ITT"
+    },
+    {
+      "id": 8346,
+      "league": 0,
+      "en": "Al Ahli",
+      "ar": "الأهلي",
+      "code": "AHL"
+    },
+    {
+      "id": 793,
+      "league": 0,
+      "en": "Al Shabab",
+      "ar": "الشباب",
+      "code": "SHA"
+    },
+    {
+      "id": 22022,
+      "league": 0,
+      "en": "Al Qadsiah",
+      "ar": "القادسية",
+      "code": "QAD"
+    },
+    {
+      "id": 8363,
+      "league": 0,
+      "en": "Al Ettifaq",
+      "ar": "الاتفاق",
+      "code": "ETT"
+    },
+    {
+      "id": 18459,
+      "league": 0,
+      "en": "Al Taawoun",
+      "ar": "التعاون",
+      "code": "TAA"
+    },
+    {
+      "id": 21833,
+      "league": 0,
+      "en": "Abha",
+      "ar": "أبها",
+      "code": "ABH"
+    },
+    {
+      "id": 131746,
+      "league": 0,
+      "en": "Al Diriyah",
+      "ar": "الدرعية",
+      "code": "DIR"
+    },
+    {
+      "id": 21446,
+      "league": 0,
+      "en": "Al Faisaly",
+      "ar": "الفيصلي",
+      "code": "ALF"
+    },
+    {
+      "id": 13033,
+      "league": 0,
+      "en": "Al Fateh",
+      "ar": "الفتح",
+      "code": "FAT"
+    },
+    {
+      "id": 21827,
+      "league": 0,
+      "en": "Al Fayha",
+      "ar": "الفيحاء",
+      "code": "FAY"
+    },
+    {
+      "id": 21964,
+      "league": 0,
+      "en": "Al Hazem",
+      "ar": "الحزم",
+      "code": "HAZ"
+    },
+    {
+      "id": 21829,
+      "league": 0,
+      "en": "Al Khaleej",
+      "ar": "الخليج",
+      "code": "KHA"
+    },
+    {
+      "id": 22028,
+      "league": 0,
+      "en": "Al Kholood",
+      "ar": "الخلود",
+      "code": "KHO"
+    },
+    {
+      "id": 21965,
+      "league": 0,
+      "en": "Al Riyadh",
+      "ar": "الرياض",
+      "code": "RIY"
+    },
+    {
+      "id": 130899,
+      "league": 0,
+      "en": "NEOM",
+      "ar": "نيوم",
+      "code": "NEO"
+    },
+    {
+      "id": 364,
+      "league": 1,
+      "en": "Liverpool",
+      "ar": "ليفربول",
+      "code": "LIV"
+    },
+    {
+      "id": 382,
+      "league": 1,
+      "en": "Manchester City",
+      "ar": "مانشستر سيتي",
+      "code": "MCI"
+    },
+    {
+      "id": 360,
+      "league": 1,
+      "en": "Manchester United",
+      "ar": "مانشستر يونايتد",
+      "code": "MUN"
+    },
+    {
+      "id": 359,
+      "league": 1,
+      "en": "Arsenal",
+      "ar": "أرسنال",
+      "code": "ARS"
+    },
+    {
+      "id": 363,
+      "league": 1,
+      "en": "Chelsea",
+      "ar": "تشيلسي",
+      "code": "CHE"
+    },
+    {
+      "id": 367,
+      "league": 1,
+      "en": "Tottenham",
+      "ar": "توتنهام",
+      "code": "TOT"
+    },
+    {
+      "id": 361,
+      "league": 1,
+      "en": "Newcastle United",
+      "ar": "نيوكاسل يونايتد",
+      "code": "NEW"
+    },
+    {
+      "id": 349,
+      "league": 1,
+      "en": "Bournemouth",
+      "ar": "بورنموث",
+      "code": "BOU"
+    },
+    {
+      "id": 362,
+      "league": 1,
+      "en": "Aston Villa",
+      "ar": "أستون فيلا",
+      "code": "AVL"
+    },
+    {
+      "id": 337,
+      "league": 1,
+      "en": "Brentford",
+      "ar": "برينتفورد",
+      "code": "BRE"
+    },
+    {
+      "id": 331,
+      "league": 1,
+      "en": "Brighton",
+      "ar": "برايتون",
+      "code": "BHA"
+    },
+    {
+      "id": 388,
+      "league": 1,
+      "en": "Coventry City",
+      "ar": "كوفنتري سيتي",
+      "code": "COV"
+    },
+    {
+      "id": 384,
+      "league": 1,
+      "en": "Crystal Palace",
+      "ar": "كريستال بالاس",
+      "code": "CRY"
+    },
+    {
+      "id": 368,
+      "league": 1,
+      "en": "Everton",
+      "ar": "إيفرتون",
+      "code": "EVE"
+    },
+    {
+      "id": 370,
+      "league": 1,
+      "en": "Fulham",
+      "ar": "فولهام",
+      "code": "FUL"
+    },
+    {
+      "id": 306,
+      "league": 1,
+      "en": "Hull City",
+      "ar": "هال سيتي",
+      "code": "HUL"
+    },
+    {
+      "id": 373,
+      "league": 1,
+      "en": "Ipswich Town",
+      "ar": "إيبسويتش تاون",
+      "code": "IPS"
+    },
+    {
+      "id": 357,
+      "league": 1,
+      "en": "Leeds United",
+      "ar": "ليدز يونايتد",
+      "code": "LEE"
+    },
+    {
+      "id": 393,
+      "league": 1,
+      "en": "Nottingham Forest",
+      "ar": "نوتنغهام فورست",
+      "code": "NFO"
+    },
+    {
+      "id": 366,
+      "league": 1,
+      "en": "Sunderland",
+      "ar": "سندرلاند",
+      "code": "SUN"
+    },
+    {
+      "id": 86,
+      "league": 2,
+      "en": "Real Madrid",
+      "ar": "ريال مدريد",
+      "code": "RMA"
+    },
+    {
+      "id": 83,
+      "league": 2,
+      "en": "Barcelona",
+      "ar": "برشلونة",
+      "code": "BAR"
+    },
+    {
+      "id": 1068,
+      "league": 2,
+      "en": "Atletico Madrid",
+      "ar": "أتلتيكو مدريد",
+      "code": "ATM"
+    },
+    {
+      "id": 93,
+      "league": 2,
+      "en": "Athletic Club",
+      "ar": "أتلتيك بلباو",
+      "code": "ATH"
+    },
+    {
+      "id": 243,
+      "league": 2,
+      "en": "Sevilla",
+      "ar": "إشبيلية",
+      "code": "SEV"
+    },
+    {
+      "id": 96,
+      "league": 2,
+      "en": "Alaves",
+      "ar": "ألافيس",
+      "code": "ALA"
+    },
+    {
+      "id": 85,
+      "league": 2,
+      "en": "Celta Vigo",
+      "ar": "سيلتا فيغو",
+      "code": "CEL"
+    },
+    {
+      "id": 90,
+      "league": 2,
+      "en": "Deportivo",
+      "ar": "ديبورتيفو لاكورونيا",
+      "code": "DEP"
+    },
+    {
+      "id": 3751,
+      "league": 2,
+      "en": "Elche",
+      "ar": "إلتشي",
+      "code": "ELC"
+    },
+    {
+      "id": 88,
+      "league": 2,
+      "en": "Espanyol",
+      "ar": "إسبانيول",
+      "code": "ESP"
+    },
+    {
+      "id": 2922,
+      "league": 2,
+      "en": "Getafe",
+      "ar": "خيتافي",
+      "code": "GET"
+    },
+    {
+      "id": 1538,
+      "league": 2,
+      "en": "Levante",
+      "ar": "ليفانتي",
+      "code": "LEV"
+    },
+    {
+      "id": 99,
+      "league": 2,
+      "en": "Malaga",
+      "ar": "ملقا",
+      "code": "MCF"
+    },
+    {
+      "id": 97,
+      "league": 2,
+      "en": "Osasuna",
+      "ar": "أوساسونا",
+      "code": "OSA"
+    },
+    {
+      "id": 87,
+      "league": 2,
+      "en": "Racing Santander",
+      "ar": "راسينغ سانتاندير",
+      "code": "RAC"
+    },
+    {
+      "id": 101,
+      "league": 2,
+      "en": "Rayo Vallecano",
+      "ar": "رايو فايكانو",
+      "code": "RAY"
+    },
+    {
+      "id": 244,
+      "league": 2,
+      "en": "Real Betis",
+      "ar": "ريال بيتيس",
+      "code": "BET"
+    },
+    {
+      "id": 89,
+      "league": 2,
+      "en": "Real Sociedad",
+      "ar": "ريال سوسيداد",
+      "code": "RSO"
+    },
+    {
+      "id": 94,
+      "league": 2,
+      "en": "Valencia",
+      "ar": "فالنسيا",
+      "code": "VAL"
+    },
+    {
+      "id": 102,
+      "league": 2,
+      "en": "Villarreal",
+      "ar": "فياريال",
+      "code": "VIL"
+    },
+    {
+      "id": 111,
+      "league": 3,
+      "en": "Juventus",
+      "ar": "يوفنتوس",
+      "code": "JUV"
+    },
+    {
+      "id": 103,
+      "league": 3,
+      "en": "AC Milan",
+      "ar": "ميلان",
+      "code": "MIL"
+    },
+    {
+      "id": 110,
+      "league": 3,
+      "en": "Inter Milan",
+      "ar": "إنتر ميلان",
+      "code": "INT"
+    },
+    {
+      "id": 114,
+      "league": 3,
+      "en": "Napoli",
+      "ar": "نابولي",
+      "code": "NAP"
+    },
+    {
+      "id": 104,
+      "league": 3,
+      "en": "AS Roma",
+      "ar": "روما",
+      "code": "ROM"
+    },
+    {
+      "id": 105,
+      "league": 3,
+      "en": "Atalanta",
+      "ar": "أتالانتا",
+      "code": "ATA"
+    },
+    {
+      "id": 107,
+      "league": 3,
+      "en": "Bologna",
+      "ar": "بولونيا",
+      "code": "BOL"
+    },
+    {
+      "id": 2925,
+      "league": 3,
+      "en": "Cagliari",
+      "ar": "كالياري",
+      "code": "CAG"
+    },
+    {
+      "id": 2572,
+      "league": 3,
+      "en": "Como",
+      "ar": "كومو",
+      "code": "COMO"
+    },
+    {
+      "id": 109,
+      "league": 3,
+      "en": "Fiorentina",
+      "ar": "فيورنتينا",
+      "code": "FIO"
+    },
+    {
+      "id": 4057,
+      "league": 3,
+      "en": "Frosinone",
+      "ar": "فروسينوني",
+      "code": "FRO"
+    },
+    {
+      "id": 3263,
+      "league": 3,
+      "en": "Genoa",
+      "ar": "جنوى",
+      "code": "GEN"
+    },
+    {
+      "id": 112,
+      "league": 3,
+      "en": "Lazio",
+      "ar": "لاتسيو",
+      "code": "LAZ"
+    },
+    {
+      "id": 113,
+      "league": 3,
+      "en": "Lecce",
+      "ar": "ليتشي",
+      "code": "LEC"
+    },
+    {
+      "id": 4007,
+      "league": 3,
+      "en": "Monza",
+      "ar": "مونزا",
+      "code": "MON"
+    },
+    {
+      "id": 115,
+      "league": 3,
+      "en": "Parma",
+      "ar": "بارما",
+      "code": "PAR"
+    },
+    {
+      "id": 3997,
+      "league": 3,
+      "en": "Sassuolo",
+      "ar": "ساسولو",
+      "code": "SAS"
+    },
+    {
+      "id": 239,
+      "league": 3,
+      "en": "Torino",
+      "ar": "تورينو",
+      "code": "TOR"
+    },
+    {
+      "id": 118,
+      "league": 3,
+      "en": "Udinese",
+      "ar": "أودينيزي",
+      "code": "UDI"
+    },
+    {
+      "id": 17530,
+      "league": 3,
+      "en": "Venezia",
+      "ar": "فينيسيا",
+      "code": "VEN"
+    },
+    {
+      "id": 132,
+      "league": 4,
+      "en": "Bayern Munich",
+      "ar": "بايرن ميونخ",
+      "code": "BAY"
+    },
+    {
+      "id": 124,
+      "league": 4,
+      "en": "Borussia Dortmund",
+      "ar": "بوروسيا دورتموند",
+      "code": "DOR"
+    },
+    {
+      "id": 131,
+      "league": 4,
+      "en": "Bayer Leverkusen",
+      "ar": "باير ليفركوزن",
+      "code": "B04"
+    },
+    {
+      "id": 11420,
+      "league": 4,
+      "en": "RB Leipzig",
+      "ar": "لايبزيغ",
+      "code": "RBL"
+    },
+    {
+      "id": 598,
+      "league": 4,
+      "en": "Union Berlin",
+      "ar": "يونيون برلين",
+      "code": "FCU"
+    },
+    {
+      "id": 268,
+      "league": 4,
+      "en": "Monchengladbach",
+      "ar": "مونشنغلادباخ",
+      "code": "BMG"
+    },
+    {
+      "id": 125,
+      "league": 4,
+      "en": "Eintracht Frankfurt",
+      "ar": "آينتراخت فرانكفورت",
+      "code": "SGE"
+    },
+    {
+      "id": 3841,
+      "league": 4,
+      "en": "FC Augsburg",
+      "ar": "أوغسبورغ",
+      "code": "FCA"
+    },
+    {
+      "id": 122,
+      "league": 4,
+      "en": "FC Cologne",
+      "ar": "كولن",
+      "code": "KOE"
+    },
+    {
+      "id": 127,
+      "league": 4,
+      "en": "Hamburg",
+      "ar": "هامبورغ",
+      "code": "HSV"
+    },
+    {
+      "id": 2950,
+      "league": 4,
+      "en": "Mainz",
+      "ar": "ماينتس",
+      "code": "M05"
+    },
+    {
+      "id": 126,
+      "league": 4,
+      "en": "SC Freiburg",
+      "ar": "فرايبورغ",
+      "code": "SCF"
+    },
+    {
+      "id": 3307,
+      "league": 4,
+      "en": "Paderborn",
+      "ar": "بادربورن",
+      "code": "SCP"
+    },
+    {
+      "id": 10388,
+      "league": 4,
+      "en": "Elversberg",
+      "ar": "إلفرسبيرغ",
+      "code": "ELV"
+    },
+    {
+      "id": 133,
+      "league": 4,
+      "en": "Schalke 04",
+      "ar": "شالكه",
+      "code": "S04"
+    },
+    {
+      "id": 7911,
+      "league": 4,
+      "en": "Hoffenheim",
+      "ar": "هوفنهايم",
+      "code": "TSG"
+    },
+    {
+      "id": 134,
+      "league": 4,
+      "en": "VfB Stuttgart",
+      "ar": "شتوتغارت",
+      "code": "VFB"
+    },
+    {
+      "id": 137,
+      "league": 4,
+      "en": "Werder Bremen",
+      "ar": "فيردر بريمن",
+      "code": "SVW"
+    },
+    {
+      "id": 160,
+      "league": 5,
+      "en": "Paris Saint-Germain",
+      "ar": "باريس سان جيرمان",
+      "code": "PSG"
+    },
+    {
+      "id": 176,
+      "league": 5,
+      "en": "Marseille",
+      "ar": "مارسيليا",
+      "code": "MAR"
+    },
+    {
+      "id": 174,
+      "league": 5,
+      "en": "AS Monaco",
+      "ar": "موناكو",
+      "code": "MON"
+    },
+    {
+      "id": 167,
+      "league": 5,
+      "en": "Lyon",
+      "ar": "ليون",
+      "code": "LYO"
+    },
+    {
+      "id": 172,
+      "league": 5,
+      "en": "Auxerre",
+      "ar": "أوكسير",
+      "code": "AUX"
+    },
+    {
+      "id": 7868,
+      "league": 5,
+      "en": "Angers",
+      "ar": "أنجيه",
+      "code": "ANG"
+    },
+    {
+      "id": 6997,
+      "league": 5,
+      "en": "Brest",
+      "ar": "بريست",
+      "code": "BRE"
+    },
+    {
+      "id": 3236,
+      "league": 5,
+      "en": "Le Havre",
+      "ar": "لوهافر",
+      "code": "HAC"
+    },
+    {
+      "id": 2697,
+      "league": 5,
+      "en": "Le Mans",
+      "ar": "لو مان",
+      "code": "MNS"
+    },
+    {
+      "id": 175,
+      "league": 5,
+      "en": "Lens",
+      "ar": "لانس",
+      "code": "RCL"
+    },
+    {
+      "id": 166,
+      "league": 5,
+      "en": "Lille",
+      "ar": "ليل",
+      "code": "LIL"
+    },
+    {
+      "id": 273,
+      "league": 5,
+      "en": "Lorient",
+      "ar": "لوريان",
+      "code": "LOR"
+    },
+    {
+      "id": 2502,
+      "league": 5,
+      "en": "Nice",
+      "ar": "نيس",
+      "code": "NIC"
+    },
+    {
+      "id": 6851,
+      "league": 5,
+      "en": "Paris FC",
+      "ar": "باريس إف سي",
+      "code": "PFC"
+    },
+    {
+      "id": 169,
+      "league": 5,
+      "en": "Rennes",
+      "ar": "رين",
+      "code": "REN"
+    },
+    {
+      "id": 180,
+      "league": 5,
+      "en": "Strasbourg",
+      "ar": "ستراسبورغ",
+      "code": "STR"
+    },
+    {
+      "id": 179,
+      "league": 5,
+      "en": "Toulouse",
+      "ar": "تولوز",
+      "code": "TOU"
+    },
+    {
+      "id": 170,
+      "league": 5,
+      "en": "Troyes",
+      "ar": "تروا",
+      "code": "TRY"
+    }
+  ]
+}
