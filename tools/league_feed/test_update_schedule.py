@@ -120,7 +120,7 @@ class LeagueFeedTests(unittest.TestCase):
             prior = feed.collect(NOW, CLUBS, board)
             feed.publish(prior, target.parent)
             old = target.read_bytes()
-            for kind in ("identity", "outage", "partial", "conflict", "empty"):
+            for kind in ("identity", "outage", "partial", "conflict", "overlap", "empty"):
                 def faulty(slug, day):
                     data = board(slug, day)
                     if kind == "empty":
@@ -132,6 +132,10 @@ class LeagueFeedTests(unittest.TestCase):
                             raise OSError("offline")
                         if kind == "partial":
                             data["events"] = []
+                        if kind == "overlap":
+                            duplicate = deepcopy(data["events"][0])
+                            duplicate["id"] = duplicate["competitions"][0]["id"] = "456789"
+                            data["events"].append(duplicate)
                         if kind == "conflict":
                             data["events"].append(event(5, day, 19))
                     return data

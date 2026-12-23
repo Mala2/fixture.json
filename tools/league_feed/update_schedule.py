@@ -166,7 +166,7 @@ def collect(now, clubs, request=fetch):
     check(now.tzinfo is not None, "clock needs a timezone")
     now = now.astimezone(UTC)
     first = now.date()
-    games, unknown = {}, set()
+    games, unknown, occupied = {}, set(), set()
     for league, slug in enumerate(LEAGUES):
         seed = request(slug, first)
         days = calendar(seed, slug, first)
@@ -186,6 +186,9 @@ def collect(now, clubs, request=fetch):
                 previous = games.get(row[0])
                 check(previous is None or previous == row, "conflicting duplicate event")
                 if previous is None:
+                    slots = {(row[1], club) for club in row[3:5]}
+                    check(occupied.isdisjoint(slots), "a club has two events at the same time")
+                    occupied.update(slots)
                     games[row[0]] = row
                     check(len(games) <= MAX_GAMES, "game count limit")
                     covered.update(row[3:5])
