@@ -2,7 +2,7 @@ name: Update standings, scorers and recent results
 
 on:
   schedule:
-    - cron: "37 */2 * * *"
+    - cron: "37 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -28,6 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -47,5 +49,12 @@ jobs:
           git config user.name "soccer-fixture-updater[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: refresh standings, scorers and results"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          # Other feeds share main. Retry a racing push only if neither
+          # the validated publication nor its inputs changed underneath us.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch --no-tags origin main
+            git diff --quiet HEAD^ FETCH_HEAD -- league-hub.json tools/league_feed tools/club_catalog/clubs.json .github/workflows/update-hub.yml || exit 1
+            git rebase FETCH_HEAD
+          done
+          exit 1

@@ -209,16 +209,48 @@ class HubTests(unittest.TestCase):
             dest = Path(tmp)
             self.assertTrue(hub.publish(d, dest))
             original = (dest/"league-hub.json").read_bytes()
-            self.assertFalse(hub.publish(dict(d, at=d["at"]+3600), dest))
+            self.assertFalse(hub.publish(dict(d, at=d["at"]+1799), dest))
             with self.assertRaises(ValueError):
                 hub.publish(dict(d, at=d["at"]-1), dest)
             with patch.object(hub.os, "replace", side_effect=OSError("interrupted")), self.assertRaises(OSError):
-                hub.publish(dict(d, at=d["at"]+21600), dest)
+                hub.publish(dict(d, at=d["at"]+1800), dest)
             self.assertEqual((dest/"league-hub.json").read_bytes(), original)
             self.assertEqual(len(list(dest.iterdir())), 1)
-            self.assertTrue(hub.publish(dict(d, at=d["at"]+21600), dest))
+            self.assertTrue(hub.publish(dict(d, at=d["at"]+1800), dest))
+            latest = json.loads((dest/"league-hub.json").read_bytes())
+            self.assertEqual(latest["at"], d["at"]+1800)
+            self.assertEqual(latest["tables"], d["tables"])
+            # A result change has no cooldown. A subsequent scheduled run
+            # after 5 h 28 min must also publish if the table is unchanged.
+            newer = deepcopy(latest)
+            newer["at"] += 1
+            newer["games"][0][5] += 1
+            self.assertTrue(hub.publish(newer, dest))
+            self.assertTrue(hub.publish(dict(newer, at=newer["at"]+19680), dest))
         with self.assertRaises(ValueError):
             hub.encode({"padding":"a"*hub.MAX_BYTES})
+
+    @patch("update_hub.time.sleep")
+    def test_interrupted_collection_never_renews_last_good_feed(self, sleep):
+        real = monthly({0: [match(3,1,2)]})
+        d = hub.collect(NOW, CLUBS, request, real)
+        calls = []
+        def transient(slug, month):
+            calls.append(slug)
+            if len(calls) == 1:
+                raise hub.IncompleteRead(b"partial")
+            return real(slug, month)
+        self.assertEqual(hub.collect(NOW, CLUBS, request, transient), d)
+        sleep.assert_called_once_with(3)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            hub.publish(d, path)
+            with patch("sys.argv", ["update_hub.py", "--output-dir", tmp]), \
+                    patch.object(hub.base, "catalog", return_value=CLUBS), \
+                    patch.object(hub, "collect", side_effect=RuntimeError("provider unavailable")), \
+                    self.assertRaises(RuntimeError):
+                hub.main()
+            self.assertEqual((path/"league-hub.json").read_bytes(), hub.encode(d))
 
     @patch("update_hub.time.sleep")
     @patch("update_hub.build_opener")

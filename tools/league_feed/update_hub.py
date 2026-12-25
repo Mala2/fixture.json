@@ -6,6 +6,7 @@ import collections
 import datetime as dt
 import gzip
 import io
+from http.client import IncompleteRead
 import json
 import os
 from pathlib import Path
@@ -28,6 +29,9 @@ MAX_LEADERS = 30
 MAX_GAMES = 570
 MAX_GUESTS = 160
 MAX_BYTES = 112 * 1024
+# Deduplicate bursts (manual + scheduled). A verified, unchanged collection
+# must be published well before older displays flag it as delayed at 12 h.
+UNCHANGED_WINDOW = 30 * 60
 FINAL = {"STATUS_FINAL", "STATUS_FULL_TIME", "STATUS_FINAL_AET", "STATUS_FINAL_PEN"}
 
 
@@ -51,7 +55,7 @@ def fetch(slug, section):
                         raw = stream.read(matches.MAX_RESPONSE + 1)
                     check(0 < len(raw) <= matches.MAX_RESPONSE, "decompressed response size")
                 return json.loads(raw.decode("utf-8"))
-        except (OSError, EOFError, json.JSONDecodeError) as exc:
+        except (OSError, EOFError, IncompleteRead, UnicodeDecodeError, json.JSONDecodeError) as exc:
             if attempt == 2:
                 raise RuntimeError(f"{slug} {section} unavailable") from exc
 
@@ -219,7 +223,13 @@ def collect(now, clubs, request=fetch, monthly=matches.fetch):
         current = None
         before = len(finals)
         for month in matches.months(start, now + dt.timedelta(seconds=1)):
-            raw = monthly(slug, month)
+            try:
+                raw = monthly(slug, month)
+            except IncompleteRead:
+                # The common scoreboard client retries socket/JSON failures
+                # internally. Only retry a truncated HTTP transfer here.
+                time.sleep(3)
+                raw = monthly(slug, month)
             events = matches.scoreboard(raw, slug, month)
             current = raw["leagues"][0]
             for event in events:
@@ -274,7 +284,8 @@ def publish(hub, directory):
         if isinstance(prior, dict) and prior.get("v") == 1 and type(prior.get("at")) is int:
             age = hub["at"] - prior["at"]
             check(age >= 0, "newer hub already exists")
-            if age < 21600 and all(prior.get(k) == hub[k] for k in ("tables", "scorers", "games", "guests")):
+            if (age < UNCHANGED_WINDOW and prior.keys() == hub.keys() and
+                    all(prior.get(k) == hub[k] for k in ("tables", "scorers", "games", "guests"))):
                 return False
     handle, name = tempfile.mkstemp(prefix=".hub-", dir=directory)
     try:
@@ -295,7 +306,9 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=Path("."))
     args = parser.parse_args()
     hub = collect(dt.datetime.now(UTC), base.catalog(args.catalog))
+    # Never renew an old file on a partial or failed collection.
     changed = publish(hub, args.output_dir)
+    print(f"Verified all {len(LEAGUES)} tables and {len(COMPETITIONS)} competitions at {hub['at']} UTC seconds.")
     print(f"{len(hub['tables'])} clubs, {len(hub['scorers'])} scorers, {len(hub['games'])} results. "
           f"Feed {'updated' if changed else 'unchanged'}.")
 
@@ -303,6 +316,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, RuntimeError, OSError) as exc:
+    except (ValueError, RuntimeError, OSError, IncompleteRead) as exc:
         print(f"Hub not published: {exc}", file=sys.stderr)
         sys.exit(1)
