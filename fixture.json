@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T14:02:09Z",
+  "generated_at": "2027-01-02T06:46:59Z",
   "refresh_after_seconds": 21600,
   "team": {
     "id": "al-hilal",
@@ -8,15 +8,15 @@
     "short_name": "HIL"
   },
   "fixture": {
-    "id": "thesportsdb-2573449",
+    "id": "thesportsdb-2573456",
     "competition": "Saudi-Arabian Pro League",
-    "kickoff_utc": "2027-01-01T16:30:00Z",
-    "venue": "King Saud University Stadium",
+    "kickoff_utc": "2027-01-08T13:35:00Z",
+    "venue": "Al-Majma'ah Sports City Stadium",
     "home_away": "away",
     "home_team": {
-      "id": "136022",
-      "name": "Al-Nassr",
-      "short_name": "NAS"
+      "id": "136021",
+      "name": "Al-Faisaly",
+      "short_name": "AF"
     },
     "away_team": {
       "id": "al-hilal",
@@ -26,8 +26,8 @@
     "status": "scheduled",
     "artwork": {
       "home_badge": {
-        "url": "https://raw.githubusercontent.com/Mala2/fixture.json/main/assets/teams/al-nassr-94f7a9c72239.png",
-        "sha256": "94f7a9c72239e09e7d2a4e9e45bc2c3ade5b149cff91caa8f15d858fb8b6c19e",
+        "url": "https://raw.githubusercontent.com/Mala2/fixture.json/main/assets/teams/al-faisaly-8b5c22d46d65.png",
+        "sha256": "8b5c22d46d65dd511871fca52021b59f217dae52de31c5a3711822bba16988f9",
         "width": 96,
         "height": 96,
         "format": "png"
